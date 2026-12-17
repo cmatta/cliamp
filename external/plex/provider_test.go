@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/bjarneo/cliamp/config"
+	"github.com/bjarneo/cliamp/provider"
 )
 
 const testServerID = "srv-1"
@@ -564,5 +565,41 @@ func TestNewFromConfig_Account(t *testing.T) {
 	}
 	if p := NewFromConfig(cfg); p == nil || p.client.account == nil {
 		t.Fatal("NewFromConfig() did not create an account-backed client")
+	}
+}
+
+func TestBrowseAlbumCollections(t *testing.T) {
+	fallback := sectionsHandler(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/library/sections":
+			w.Write([]byte(`{"MediaContainer":{"Directory":[{"key":"3","type":"artist","title":"Music"},{"key":"4","type":"artist","title":"Books"}]}}`))
+		case "/library/sections/3/collections":
+			w.Write([]byte(`{"MediaContainer":{"totalSize":2,"Metadata":[
+ {"ratingKey":"7","title":"Jazz","type":"collection","subtype":"album","childCount":"1"},
+ {"ratingKey":"8","title":"Bands","type":"collection","subtype":"artist"}]}}`))
+		case "/library/collections/7/children":
+			w.Write([]byte(`{"MediaContainer":{"totalSize":1,"Metadata":[{"type":"album","ratingKey":"100","parentTitle":"Miles Davis","title":"Kind of Blue","year":1959,"leafCount":5}]}}`))
+		default:
+			fallback(w, r)
+		}
+	}))
+	defer srv.Close()
+	p := newProvider(NewClient(srv.URL, "token", "Music"))
+	browser, ok := provider.As[provider.ArtistBrowser](p)
+	if !ok {
+		t.Fatal("Plex has no collection browser")
+	}
+	collections, err := browser.Artists()
+	if err != nil || len(collections) != 1 || collections[0].Name != "Jazz" || collections[0].AlbumCount != 1 {
+		t.Fatalf("collections = %+v, err = %v", collections, err)
+	}
+	albums, err := browser.ArtistAlbums(collections[0].ID)
+	if err != nil || len(albums) != 1 || albums[0].Name != "Kind of Blue" || albums[0].Artist != "Miles Davis" {
+		t.Fatalf("albums = %+v, err = %v", albums, err)
+	}
+	tracks, err := p.AlbumTracks(albums[0].ID)
+	if err != nil || len(tracks) != 1 || tracks[0].Title != "So What" {
+		t.Fatalf("tracks = %+v, err = %v", tracks, err)
 	}
 }

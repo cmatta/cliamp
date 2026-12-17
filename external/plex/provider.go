@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -307,4 +308,48 @@ func validPlexID(id string) bool {
 // Implements provider.AlbumTrackLoader.
 func (p *Provider) AlbumTracks(albumID string) ([]playlist.Track, error) {
 	return p.Tracks(albumID)
+}
+
+// The hierarchical browser uses its artist level for Plex album collections.
+func (*Provider) BrowseLabels() (string, string) { return "Collection", "Album" }
+
+func (*Provider) BrowseModes() []provider.BrowseMode {
+	return []provider.BrowseMode{provider.BrowseArtistAlbums}
+}
+
+func (*Provider) BrowseEntries() []provider.BrowseEntry {
+	return []provider.BrowseEntry{{
+		ID: "browse:collections", Name: "Browse Album Collections", Section: "Discover",
+		Mode: provider.BrowseArtistAlbums, OpenInPlaylist: true,
+	}}
+}
+
+func (p *Provider) Artists() ([]provider.ArtistInfo, error) {
+	sections, err := p.client.MusicSections()
+	if err != nil {
+		return nil, err
+	}
+	var collections []provider.ArtistInfo
+	for _, sec := range sections {
+		err := p.client.albumCollections(sec.Key, func(m catalogItem) {
+			count, _ := strconv.Atoi(m.ChildCount.String())
+			collections = append(collections, provider.ArtistInfo{ID: m.RatingKey, Name: m.Title, AlbumCount: count})
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return collections, nil
+}
+
+func (p *Provider) ArtistAlbums(id string) ([]provider.AlbumInfo, error) {
+	albums, err := p.client.collectionAlbums(id)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]provider.AlbumInfo, 0, len(albums))
+	for _, a := range albums {
+		out = append(out, provider.AlbumInfo{ID: a.RatingKey, Name: a.Title, Artist: a.ArtistName, Year: a.Year, TrackCount: a.TrackCount})
+	}
+	return out, nil
 }
