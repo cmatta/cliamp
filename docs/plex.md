@@ -139,18 +139,16 @@ the other computer so Plex lists it as a separate authorized device.
 
 After configuration, **Plex** appears in the cliamp provider list.
 
-Choose **Library > Album Collections** to see collections in your configured music libraries. Press Enter on a collection to browse its albums in Plex order. Press Enter on an album to load its tracks into the main playlist. Artist collections are excluded.
+Choose **Albums > Browse collections** to see collections in your configured music libraries. Press Enter on a collection to browse its albums in Plex order. Press Enter on an album to load its tracks into the main playlist. Artist collections are excluded.
 
 ```text
-── Library ──
-Album Collections
-
 ── Playlists ──
 GOOD
 All Music
 drums
 
 ── Albums ──
+Browse collections
 Artist - Album Title (Year)
 ```
 

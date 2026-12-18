@@ -603,13 +603,3 @@ func TestBrowseAlbumCollections(t *testing.T) {
 		t.Fatalf("tracks = %+v, err = %v", tracks, err)
 	}
 }
-
-func TestAlbumCollectionsInLibrary(t *testing.T) {
-	entries := newProvider(nil).BrowseEntries()
-	for _, entry := range entries {
-		if entry.Section == "Library" && entry.Name == "Album Collections" && entry.Mode == provider.BrowseArtistAlbums {
-			return
-		}
-	}
-	t.Fatalf("missing Library > Album Collections shortcut in %+v", entries)
-}

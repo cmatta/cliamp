@@ -319,8 +319,12 @@ func (*Provider) BrowseModes() []provider.BrowseMode {
 
 func (*Provider) BrowseEntries() []provider.BrowseEntry {
 	return []provider.BrowseEntry{{
-		ID: "browse:collections", Name: "Album Collections", Section: "Library",
-		Mode: provider.BrowseArtistAlbums, OpenInPlaylist: true,
+		ID:             "browse:collections",
+		Name:           "Browse collections",
+		Section:        sectionAlbums,
+		AfterSection:   sectionPlaylists,
+		Mode:           provider.BrowseArtistAlbums,
+		OpenInPlaylist: true,
 	}}
 }
 
