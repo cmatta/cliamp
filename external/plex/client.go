@@ -534,7 +534,13 @@ func (c *Client) albums(path, label string, params url.Values) ([]Album, error) 
 		if m.Type != "" && m.Type != "album" {
 			return
 		}
-		albums = append(albums, Album{RatingKey: m.RatingKey, Title: m.Title, ArtistName: m.ParentTitle, Year: m.Year, TrackCount: m.LeafCount})
+		albums = append(albums, Album{
+			RatingKey:  m.RatingKey,
+			Title:      m.Title,
+			ArtistName: m.ParentTitle,
+			Year:       m.Year,
+			TrackCount: m.LeafCount,
+		})
 	})
 	if err != nil {
 		return nil, err
@@ -543,24 +549,32 @@ func (c *Client) albums(path, label string, params url.Values) ([]Album, error) 
 }
 
 type catalogItem struct {
-	RatingKey, Title, ParentTitle string
-	Type, Subtype                 string
-	Year, LeafCount               int
-	ChildCount                    json.Number
+	RatingKey   string      `json:"ratingKey"`
+	Title       string      `json:"title"`
+	ParentTitle string      `json:"parentTitle"` // artist name
+	Year        int         `json:"year"`
+	LeafCount   int         `json:"leafCount"` // track count
+	Type        string      `json:"type"`
+	Subtype     string      `json:"subtype"`
+	ChildCount  json.Number `json:"childCount"` // album count for collections
 }
 
 // Plex paginates section albums, collections and collection members alike.
 func (c *Client) catalog(path, label string, params url.Values, visit func(catalogItem)) error {
+	type catalogPage struct {
+		MediaContainer struct {
+			// TotalSize is a pointer so a server that omits it is
+			// distinguishable from one that reports zero.
+			TotalSize *int          `json:"totalSize"`
+			Metadata  []catalogItem `json:"Metadata"`
+		} `json:"MediaContainer"`
+	}
+
 	var prevFirstKey string
 	for offset, n := 0, 0; n < maxPages; n++ {
 		params.Set("X-Plex-Container-Start", strconv.Itoa(offset))
 		params.Set("X-Plex-Container-Size", strconv.Itoa(pageSize))
-		var page struct {
-			MediaContainer struct {
-				TotalSize *int
-				Metadata  []catalogItem
-			}
-		}
+		var page catalogPage
 		if err := c.get(context.Background(), path, params, &page); err != nil {
 			return err
 		}
